@@ -56,7 +56,30 @@ const sortButton = document.querySelector('#sort'); // le bouton de tri (# ou A)
  * @returns {HTMLLIElement}
  */
 function createCard(pokemon) {
-  // TODO ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « createCard ».
+  const number = document.createElement('span');
+  number.className = 'card-number';
+  number.textContent = `#${pokemon.number}`;
+
+  const image = document.createElement('img');
+  image.className = 'card-image';
+  image.src = pokemon.image;
+  image.alt = '';
+  image.width = 72;
+  image.height = 72;
+
+  const name = document.createElement('span');
+  name.className = 'card-name';
+  name.textContent = pokemon.name;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'card';
+  button.dataset.id = pokemon.id;
+  button.append(number, image, name);
+
+  const item = document.createElement('li');
+  item.append(button);
+  return item;
 }
 
 /**
@@ -75,7 +98,13 @@ function createCard(pokemon) {
  * @param {Pokemon[]} pokemons
  */
 function renderList(pokemons) {
-  // TODO ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « renderList ».
+  listElement.replaceChildren(...pokemons.map(createCard));
+
+  if (pokemons.length === 0) {
+    listStatus.textContent = 'Aucun Pokémon ne correspond à votre recherche.';
+  } else {
+    listStatus.textContent = '';
+  }
 }
 
 /**
@@ -105,8 +134,13 @@ function normalize(text) {
  * @returns {Pokemon[]}
  */
 function getVisiblePokemons() {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « getVisiblePokemons ».
-  return allPokemons;
+  const query = normalize(criteria.query);
+  const found = allPokemons.filter((pokemon) => normalize(pokemon.name).includes(query));
+
+  if (criteria.sort === 'name') {
+    return [...found].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+  return [...found].sort((a, b) => a.id - b.id);
 }
 
 /** Fourni : affiche la liste selon les critères actuels. */
@@ -134,8 +168,46 @@ function refreshList() {
  *   - elles ont besoin de showDetail et de currentPokemon.
  */
 function setupList() {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « setupList ».
-  // TODO ★★★ Les flèches de la fiche : voir la spécification au-dessus de cette fonction. Indices : page de l'étape 2, section « Les flèches ».
+  // 1. La recherche
+  searchInput.addEventListener('input', () => {
+    criteria.query = searchInput.value;
+    refreshList();
+  });
+
+  // 2. Le tri
+  sortButton.addEventListener('click', () => {
+    if (criteria.sort === 'number') {
+      criteria.sort = 'name';
+      sortButton.textContent = 'A';
+      sortButton.setAttribute('aria-label', 'Trier par numéro');
+    } else {
+      criteria.sort = 'number';
+      sortButton.textContent = '#';
+      sortButton.setAttribute('aria-label', 'Trier par nom');
+    }
+    refreshList();
+  });
+
+  // 3. Le clic sur une carte (un seul écouteur, sur la liste)
+  listElement.addEventListener('click', (event) => {
+    const card = event.target.closest('.card');
+    if (!card) {
+      return;
+    }
+    showDetail(Number(card.dataset.id));
+  });
+
+  // ★★★ Les flèches de la fiche
+  document.querySelector('#detail-prev').addEventListener('click', () => {
+    if (currentPokemon) {
+      showDetail(currentPokemon.id - 1);
+    }
+  });
+  document.querySelector('#detail-next').addEventListener('click', () => {
+    if (currentPokemon) {
+      showDetail(currentPokemon.id + 1);
+    }
+  });
 }
 
 /**
@@ -216,8 +288,26 @@ function showDetail(id) {
   }
   currentPokemon = pokemon;
 
-  // TODO ★★★ À toi de jouer : remplis la fiche avec ce Pokémon (spécification ci-dessus).
-  // Pourquoi, découpage et indices : page de l'étape 2, section « showDetail ».
+  document.querySelector('#detail-name').textContent = pokemon.name;
+  document.querySelector('#detail-number').textContent = `#${pokemon.number}`;
+
+  const image = document.querySelector('#detail-image');
+  image.src = pokemon.image;
+  image.alt = pokemon.name;
+
+  document.querySelector('#detail-weight').textContent = pokemon.weight;
+  document.querySelector('#detail-height').textContent = pokemon.height;
+  document.querySelector('#detail-description').textContent = pokemon.description;
+  document.querySelector('#detail-abilities').textContent = pokemon.abilities.join('\n');
+
+  document.querySelector('#view-detail').dataset.type = pokemon.types[0].key;
+
+  // replaceChildren vide la liste puis la remplit : les pastilles d'avant disparaissent
+  document.querySelector('#detail-types').replaceChildren(...pokemon.types.map(createTypePill));
+  document.querySelector('#detail-stats').replaceChildren(...pokemon.stats.map(createStatRow));
+
+  document.querySelector('#detail-prev').disabled = pokemon.id === allPokemons[0].id;
+  document.querySelector('#detail-next').disabled = pokemon.id === allPokemons[allPokemons.length - 1].id;
 
   // Fourni : le bouton de l'équipe (étape 3), puis l'affichage de la fiche.
   updateTeamButton(pokemon);
