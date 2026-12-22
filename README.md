@@ -16,8 +16,8 @@ Tu es sur la base de mercredi : la solution de mardi, plus les fichiers Docker �
 
    | | Adresse |
    |---|---|
-   | Le Pokédex | `http://localhost:8080/` |
-   | Les tests | `http://localhost:8080/tests.html` |
+   | Le Pokédex | `http://localhost:8081/` |
+   | Les tests | `http://localhost:8081/tests.html` |
 
 4. Étape 10 : l'image part sur Docker Hub.
 
