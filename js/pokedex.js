@@ -76,6 +76,7 @@ function createCard(pokemon) {
   button.className = 'card';
   button.dataset.id = pokemon.id;
   button.append(number, image, name);
+  button.classList.toggle('card-in-team', isInTeam(pokemon.id));
 
   const item = document.createElement('li');
   item.append(button);
