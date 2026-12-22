@@ -18,9 +18,39 @@ $team = getTeam();
 //   - le nom de l'équipe : $_POST['name'], sans les espaces autour ;
 //   - si ce nom est vide ou fait plus de 40 caractères, ou si l'équipe est vide :
 //     redirige vers my-teams.php?error=1, puis arrête le script.
-$name = '';
+$name = $_POST['name'] ?? '';
+if (!is_string($name)) {
+    $name = '';
+}
+$name = trim($name);
+
+if ($name === '' || mb_strlen($name, 'UTF-8') > 40 || count($team) === 0) {
+    header('Location: my-teams.php?error=1');
+    exit;
+}
 
 // TODO 2 ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 7, section « TODO 2 ».
 //   - avec des requêtes préparées : un INSERT dans team, puis un INSERT dans team_member par Pokémon
 //     (team_id, pokemon_id et position, de 1 à 6) ;
 //   - puis redirige vers my-teams.php?saved=<l'id de la nouvelle équipe>.
+$db = getDb();
+$db->beginTransaction();
+
+$statement = $db->prepare('INSERT INTO team (name) VALUES (:name)');
+$statement->execute(['name' => $name]);
+$teamId = (int) $db->lastInsertId();
+
+$memberStatement = $db->prepare(
+    'INSERT INTO team_member (team_id, pokemon_id, position) VALUES (:team_id, :pokemon_id, :position)'
+);
+foreach ($team as $index => $pokemonId) {
+    $memberStatement->execute([
+        'team_id' => $teamId,
+        'pokemon_id' => $pokemonId,
+        'position' => $index + 1,
+    ]);
+}
+
+$db->commit();
+header('Location: my-teams.php?saved=' . $teamId);
+exit;
